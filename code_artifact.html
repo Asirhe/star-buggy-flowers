@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《星布谷地》花卉杂交查询器 · 极简图鉴</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+    (function () {
+      try {
+        var saved = localStorage.getItem('xb_flower_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (!saved && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+      --bg-cream: #faf8f4;
+      --card-white: #ffffff;
+      --sage-700: #2f5741;
+      --sage-600: #3d6b52;
+      --sage-100: #eaf2ed;
+      --border-soft: #e6e2d8;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-cream);
+      color: #2c352f;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    /* 树状路径连接线 */
+    .tree-connector-h {
+      position: relative;
+    }
+    .flower-card-active {
+      border-color: #3d6b52 !important;
+      background-color: #f4f9f6 !important;
+      box-shadow: 0 4px 14px -2px rgba(61, 107, 82, 0.16);
+    }
+    html.dark .flower-card-active {
+      border-color: #34d399 !important;
+      background-color: #16292d !important;
+      box-shadow: 0 4px 16px -2px rgba(16, 185, 129, 0.22);
+    }
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d5d0c5; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #b8b2a6; }
+    html.dark ::-webkit-scrollbar-thumb { background: #334155; }
+    html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900 dark:bg-[#0f172a] dark:text-slate-100 dark:selection:bg-emerald-900/60 dark:selection:text-emerald-100">
+
+  <!-- 顶部导航与搜索筛选 -->
+  <header class="sticky top-0 z-30 border-b border-[#e6e2d8] bg-[#faf8f4]/95 backdrop-blur-md dark:border-slate-800 dark:bg-[#0f172a]/95">
+    <div class="mx-auto max-w-7xl px-4 py-3.5 sm:px-6">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#3d6b52] text-white shadow-sm dark:bg-emerald-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15"/>
+                <circle cx="12" cy="12" r="2"/>
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-base font-bold tracking-tight text-[#1f2922] dark:text-slate-100 sm:text-lg">《星布谷地》花卉杂交查询器</h1>
+              <p class="text-xs text-[#68736b] dark:text-slate-400">全 13 种花卉配方 · 蓝/紫/金合成树 · 星海 36 岛产地联动</p>
+            </div>
+          </div>
+          <!-- 移动端主题切换按钮 -->
+          <button
+            id="themeToggleMobileBtn"
+            type="button"
+            aria-label="切换深浅色主题"
+            class="md:hidden inline-flex items-center gap-1 rounded-xl border border-[#dcd7cc] bg-white px-2.5 py-1.5 text-xs font-medium text-[#3a453d] shadow-sm transition hover:bg-[#f4f1ea] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <span class="theme-toggle-label">🌙 深色</span>
+          </button>
+        </div>
+
+        <!-- 搜索框与桌面端主题切换 -->
+        <div class="flex items-center gap-2.5 w-full md:w-auto">
+          <div class="relative w-full md:w-72">
+            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#869189] dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="搜花名、成品色（如：星漫、黑绒）或岛屿..."
+              class="w-full rounded-xl border border-[#dcd7cc] bg-white py-2 pl-9 pr-8 text-sm text-[#2c352f] placeholder-[#98a19a] shadow-sm transition focus:border-[#3d6b52] focus:outline-none focus:ring-2 focus:ring-[#3d6b52]/20 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-100 dark:placeholder-slate-400 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/25"
+            />
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#869189] hover:bg-stone-100 hover:text-stone-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200" aria-label="清空搜索">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <button
+            id="themeToggleBtn"
+            type="button"
+            aria-label="切换深浅色主题"
+            class="hidden md:inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#dcd7cc] bg-white px-3 py-2 text-xs font-semibold text-[#3a453d] shadow-sm transition hover:bg-[#f4f1ea] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <span class="theme-toggle-label">🌙 深色</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 分类筛选栏 -->
+      <div id="filterBar" class="mt-3 flex flex-wrap items-center gap-2">
+        <button data-filter="all" class="filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition">全部 (13)</button>
+        <button data-filter="planet_init" class="filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition">星球初始花 (6)</button>
+        <button data-filter="planet_alpine" class="filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition">星球高山花 (6)</button>
+        <button data-filter="sea_limited" class="filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition">星海及限定花 (7)</button>
+        <button data-filter="gold_only" class="filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition">✨ 仅看可出金花 (5)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+    <!-- 常驻实用攻略看板 -->
+    <section class="mb-5 rounded-2xl border border-[#e3ded2] bg-white shadow-sm dark:border-slate-700/80 dark:bg-[#1e293b]">
+      <button id="toggleGuideBtn" type="button" class="flex w-full items-center justify-between px-4 py-2.5 text-left">
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <span class="inline-flex items-center gap-1 rounded-md bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 border border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-700/60">
+            ⚠️ 采摘红线：蓝7次 / 紫6次 / 金5次
+          </span>
+          <span class="hidden sm:inline text-[#6e7770] dark:text-slate-500">·</span>
+          <span class="text-[#4a544d] dark:text-slate-300 font-medium">杂交摆法铁律 &amp; 星海生息值机制</span>
+        </div>
+        <span id="guideToggleText" class="text-xs font-medium text-[#3d6b52] dark:text-emerald-400 hover:underline shrink-0 ml-2">收起攻略</span>
+      </button>
+      <div id="guideContent" class="border-t border-[#f0ece3] dark:border-slate-700/70 px-4 py-3 grid grid-cols-1 gap-3 md:grid-cols-3 text-xs leading-relaxed">
+        <div class="rounded-xl bg-rose-50/60 p-3 border border-rose-100 dark:bg-rose-950/35 dark:border-rose-800/50">
+          <div class="font-semibold text-rose-800 dark:text-rose-300 mb-1">1. 采摘退化红线（严禁超限）</div>
+          <p class="text-[#514242] dark:text-slate-300">蓝色品质最多安全采摘 <strong class="text-blue-700 dark:text-blue-300">7 次</strong>、紫色最多 <strong class="text-purple-700 dark:text-purple-300">6 次</strong>、金色最多 <strong class="text-amber-700 dark:text-amber-300">5 次</strong>（超限必退化降级）。<strong class="text-rose-700 dark:text-rose-300">做杂交母株的花朵一朵都不要采！</strong></p>
+        </div>
+        <div class="rounded-xl bg-emerald-50/60 p-3 border border-emerald-100 dark:bg-emerald-950/35 dark:border-emerald-800/50">
+          <div class="font-semibold text-emerald-800 dark:text-emerald-300 mb-1">2. 杂交摆法铁律与浇水</div>
+          <p class="text-[#3e4e44] dark:text-slate-300">同品种<strong>相邻（上下左右）</strong>或<strong>相交（斜对角，推荐省空间）</strong>种植，周围留足空地；每天浇水触发判定，<strong>邀请好友浇水产生彩色水滴</strong>可大幅提升出新色概率。</p>
+        </div>
+        <div class="rounded-xl bg-sky-50/60 p-3 border border-sky-100 dark:bg-sky-950/35 dark:border-sky-800/50">
+          <div class="font-semibold text-sky-800 dark:text-sky-300 mb-1">3. 星海岛生息值提示</div>
+          <p class="text-[#3b4a54] dark:text-slate-300">星海岛铲走植被会降低当前岛生息值直至枯竭，但<strong>不影响下次重新进岛刷新</strong>；生息值枯竭后仍可正常砍树、挖矿、钓鱼。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 双栏主体：左侧（品种网格 + 树状路径图） | 右侧（星海产地联动面板） -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+      <!-- 左侧主区 -->
+      <div class="lg:col-span-8 space-y-5">
+        <!-- 全品种网格 -->
+        <section>
+          <div class="mb-2.5 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[#3a453d] dark:text-slate-200">全品种一览 <span id="matchCount" class="ml-1 text-xs font-normal text-[#78827a] dark:text-slate-400"></span></h2>
+            <span class="text-xs text-[#78827a] dark:text-slate-400">点击任意花卉查看完整合成树与产地</span>
+          </div>
+          <div id="flowerGrid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+            <!-- JS 动态渲染 -->
+          </div>
+          <div id="emptyState" class="hidden rounded-2xl border border-dashed border-[#d8d2c5] bg-white/70 py-10 text-center dark:border-slate-700 dark:bg-slate-800/60">
+            <p class="text-sm text-[#6d766f] dark:text-slate-400">没有找到匹配的花卉、花色或岛屿，换个关键词试试吧。</p>
+          </div>
+        </section>
+
+        <!-- 树状杂交路径图详情区 -->
+        <section id="treeDetailSection" class="rounded-2xl border border-[#e3ded2] bg-white p-4 sm:p-5 shadow-sm dark:border-slate-700/80 dark:bg-[#1e293b]">
+          <!-- JS 动态渲染 -->
+        </section>
+      </div>
+
+      <!-- 右侧星海产地联动面板 -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-28 space-y-4">
+        <div id="originPanel" class="rounded-2xl border border-[#e3ded2] bg-white p-4 sm:p-5 shadow-sm dark:border-slate-700/80 dark:bg-[#1e293b]">
+          <!-- JS 动态渲染 -->
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="mx-auto max-w-7xl px-4 py-6 text-center text-xs text-[#8a948c] dark:text-slate-500 sm:px-6">
+    《星布谷地》花卉杂交极简图鉴 · 纯静态本地运行 · 数据已对照三测总表与树状图鉴校准
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 内嵌完整花卉配方与星海36岛屿产地 JSON 数据（零省略）
+    // =========================================================================
+    const FLOWERS_DATA = [
+      {
+        id: "lily",
+        name: "百合",
+        category: "星球花",
+        subTypes: ["planet_init", "planet_alpine"],
+        maxQuality: "purple",
+        accentColor: "#f3e8ff",
+        dotColor: "#a855f7",
+        parents: [
+          { name: "白百合", short: "白", tag: "初始", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "黄百合", short: "黄", tag: "初始", hex: "#fef08a", border: "#eab308" },
+          { name: "青百合", short: "青", tag: "高山", hex: "#99f6e4", border: "#14b8a6" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白百合", p2: "黄百合", result: "灿黄", quality: "blue", hex: "#fb923c" },
+          { id: "r2", p1: "青百合", p2: "青百合", result: "紫霞", quality: "blue", hex: "#c084fc" },
+          { id: "r3", p1: "紫霞", p2: "紫霞", result: "黑绒", quality: "purple", hex: "#881337" }
+        ],
+        trees: [
+          {
+            target: "灿黄",
+            quality: "blue",
+            steps: [
+              { p1: { name: "白", tag: "初始" }, p2: { name: "黄", tag: "初始" }, out: { name: "灿黄", quality: "blue" } }
+            ]
+          },
+          {
+            target: "黑绒",
+            quality: "purple",
+            steps: [
+              { p1: { name: "青", tag: "高山" }, p2: { name: "青", tag: "高山" }, out: { name: "紫霞", quality: "blue" } },
+              { p1: { name: "紫霞", quality: "blue" }, p2: { name: "紫霞", quality: "blue" }, out: { name: "黑绒", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: null
+      },
+      {
+        id: "amaryllis",
+        name: "朱顶红",
+        category: "星球花",
+        subTypes: ["planet_init", "planet_alpine"],
+        maxQuality: "purple",
+        accentColor: "#ffe4e6",
+        dotColor: "#f43f5e",
+        parents: [
+          { name: "白朱顶红", short: "白", tag: "初始", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "红朱顶红", short: "红", tag: "初始", hex: "#fca5a5", border: "#ef4444" },
+          { name: "橘朱顶红", short: "橘", tag: "高山", hex: "#fdba74", border: "#f97316" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "红", result: "奶桃", quality: "blue", hex: "#f9a8d4" },
+          { id: "r2", p1: "橘", p2: "橘", result: "雀黄", quality: "blue", hex: "#facc15" },
+          { id: "r3", p1: "雀黄", p2: "雀黄", result: "青夏", quality: "purple", hex: "#bef264" }
+        ],
+        trees: [
+          {
+            target: "奶桃",
+            quality: "blue",
+            steps: [
+              { p1: { name: "白", tag: "初始" }, p2: { name: "红", tag: "初始" }, out: { name: "奶桃", quality: "blue" } }
+            ]
+          },
+          {
+            target: "青夏",
+            quality: "purple",
+            steps: [
+              { p1: { name: "橘", tag: "高山" }, p2: { name: "橘", tag: "高山" }, out: { name: "雀黄", quality: "blue" } },
+              { p1: { name: "雀黄", quality: "blue" }, p2: { name: "雀黄", quality: "blue" }, out: { name: "青夏", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: null
+      },
+      {
+        id: "daisy",
+        name: "雏菊",
+        category: "星球花",
+        subTypes: ["planet_init", "planet_alpine"],
+        maxQuality: "purple",
+        accentColor: "#fef9c3",
+        dotColor: "#eab308",
+        parents: [
+          { name: "白雏菊", short: "白", tag: "初始", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "黄雏菊", short: "黄", tag: "初始", hex: "#fef08a", border: "#eab308" },
+          { name: "青雏菊", short: "青", tag: "高山", hex: "#7dd3fc", border: "#0284c7" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "黄", result: "香槟", quality: "blue", hex: "#fde68a" },
+          { id: "r2", p1: "青", p2: "青", result: "青夏", quality: "blue", hex: "#bef264" },
+          { id: "r3", p1: "香槟", p2: "青夏", result: "薰紫", quality: "purple", hex: "#a78bfa" }
+        ],
+        trees: [
+          {
+            target: "薰紫",
+            quality: "purple",
+            steps: [
+              { p1: { name: "白", tag: "初始" }, p2: { name: "黄", tag: "初始" }, out: { name: "香槟", quality: "blue" } },
+              { p1: { name: "青", tag: "高山" }, p2: { name: "青", tag: "高山" }, out: { name: "青夏", quality: "blue" } },
+              { p1: { name: "香槟", quality: "blue" }, p2: { name: "青夏", quality: "blue" }, out: { name: "薰紫", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: null
+      },
+      {
+        id: "rose",
+        name: "月季",
+        category: "星球花",
+        subTypes: ["planet_init", "planet_alpine"],
+        maxQuality: "purple",
+        accentColor: "#fce7f3",
+        dotColor: "#ec4899",
+        parents: [
+          { name: "蓝月季", short: "蓝", tag: "初始", hex: "#93c5fd", border: "#3b82f6" },
+          { name: "粉月季", short: "粉", tag: "初始", hex: "#fbcfe8", border: "#ec4899" },
+          { name: "青月季", short: "青", tag: "高山", hex: "#67e8f9", border: "#06b6d4" }
+        ],
+        recipes: [
+          { id: "r1", p1: "蓝", p2: "粉", result: "紫霞", quality: "blue", hex: "#c084fc" },
+          { id: "r2", p1: "青", p2: "青", result: "奶黄", quality: "blue", hex: "#fde047" },
+          { id: "r3", p1: "紫霞", p2: "紫霞", result: "黑绒", quality: "purple", hex: "#881337" }
+        ],
+        trees: [
+          {
+            target: "奶黄",
+            quality: "blue",
+            steps: [
+              { p1: { name: "青", tag: "高山" }, p2: { name: "青", tag: "高山" }, out: { name: "奶黄", quality: "blue" } }
+            ]
+          },
+          {
+            target: "黑绒",
+            quality: "purple",
+            steps: [
+              { p1: { name: "蓝", tag: "初始" }, p2: { name: "粉", tag: "初始" }, out: { name: "紫霞", quality: "blue" } },
+              { p1: { name: "紫霞", quality: "blue" }, p2: { name: "紫霞", quality: "blue" }, out: { name: "黑绒", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: null
+      },
+      {
+        id: "protea",
+        name: "帝王花",
+        category: "星球花",
+        subTypes: ["planet_init", "planet_alpine"],
+        maxQuality: "purple",
+        accentColor: "#fae8ff",
+        dotColor: "#d946ef",
+        parents: [
+          { name: "白帝王花", short: "白", tag: "初始", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "紫帝王花", short: "紫", tag: "初始", hex: "#d8b4fe", border: "#a855f7" },
+          { name: "红帝王花", short: "红", tag: "高山", hex: "#fda4af", border: "#e11d48" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "紫", result: "奶桃", quality: "blue", hex: "#f9a8d4" },
+          { id: "r2", p1: "红", p2: "红", result: "瑰茶", quality: "blue", hex: "#f472b6" },
+          { id: "r3", p1: "瑰茶", p2: "瑰茶", result: "炽霞", quality: "purple", hex: "#fb923c" }
+        ],
+        trees: [
+          {
+            target: "奶桃",
+            quality: "blue",
+            steps: [
+              { p1: { name: "白", tag: "初始" }, p2: { name: "紫", tag: "初始" }, out: { name: "奶桃", quality: "blue" } }
+            ]
+          },
+          {
+            target: "炽霞",
+            quality: "purple",
+            steps: [
+              { p1: { name: "红", tag: "高山" }, p2: { name: "红", tag: "高山" }, out: { name: "瑰茶", quality: "blue" } },
+              { p1: { name: "瑰茶", quality: "blue" }, p2: { name: "瑰茶", quality: "blue" }, out: { name: "炽霞", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: null
+      },
+      {
+        id: "sunflower",
+        name: "向日葵",
+        category: "星球花",
+        subTypes: ["planet_init", "planet_alpine"],
+        maxQuality: "purple",
+        accentColor: "#ffedd5",
+        dotColor: "#f97316",
+        parents: [
+          { name: "黄向日葵", short: "黄", tag: "初始", hex: "#fde047", border: "#eab308" },
+          { name: "红向日葵", short: "红", tag: "初始", hex: "#fb7185", border: "#e11d48" },
+          { name: "绿向日葵", short: "绿", tag: "高山", hex: "#86efac", border: "#22c55e" }
+        ],
+        recipes: [
+          { id: "r1", p1: "黄", p2: "红", result: "炽橙", quality: "blue", hex: "#ea580c" },
+          { id: "r2", p1: "绿", p2: "绿", result: "奶黄", quality: "blue", hex: "#fef08a" },
+          { id: "r3", p1: "炽橙", p2: "奶黄", result: "淡粉", quality: "purple", hex: "#fbcfe8" }
+        ],
+        trees: [
+          {
+            target: "淡粉",
+            quality: "purple",
+            steps: [
+              { p1: { name: "黄", tag: "初始" }, p2: { name: "红", tag: "初始" }, out: { name: "炽橙", quality: "blue" } },
+              { p1: { name: "绿", tag: "高山" }, p2: { name: "绿", tag: "高山" }, out: { name: "奶黄", quality: "blue" } },
+              { p1: { name: "炽橙", quality: "blue" }, p2: { name: "奶黄", quality: "blue" }, out: { name: "淡粉", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: null
+      },
+      {
+        id: "icicle",
+        name: "冰凌花",
+        category: "沐雪季限定",
+        subTypes: ["sea_limited", "gold_only"],
+        maxQuality: "gold",
+        accentColor: "#e0f2fe",
+        dotColor: "#0ea5e9",
+        parents: [
+          { name: "白冰凌花", short: "白", tag: "普通", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "红冰凌花", short: "红", tag: "丰富", hex: "#fca5a5", border: "#ef4444" },
+          { name: "橙冰凌花", short: "橙", tag: "丰饶", hex: "#fdba74", border: "#f97316" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "红", result: "奶桃", quality: "blue", hex: "#f9a8d4" },
+          { id: "r2", p1: "白", p2: "橙", result: "奶黄", quality: "blue", hex: "#fde047" },
+          { id: "r3", p1: "白", p2: "奶黄", result: "浅蓝", quality: "purple", hex: "#7dd3fc" },
+          { id: "r4", p1: "白", p2: "浅蓝", result: "寒霜", quality: "gold", hex: "#38bdf8" }
+        ],
+        trees: [
+          {
+            target: "奶桃",
+            quality: "blue",
+            steps: [
+              { p1: { name: "白", tag: "普通" }, p2: { name: "红", tag: "丰富" }, out: { name: "奶桃", quality: "blue" } }
+            ]
+          },
+          {
+            target: "寒霜",
+            quality: "gold",
+            steps: [
+              { p1: { name: "白", tag: "普通" }, p2: { name: "橙", tag: "丰饶" }, out: { name: "奶黄", quality: "blue" } },
+              { p1: { name: "白", tag: "普通" }, p2: { name: "奶黄", quality: "blue" }, out: { name: "浅蓝", quality: "purple" } },
+              { p1: { name: "白", tag: "普通" }, p2: { name: "浅蓝", quality: "purple" }, out: { name: "寒霜", quality: "gold" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "沐雪季星海", id: 2, island: "莓果之屿", note: "" },
+          { sea: "沐雪季星海", id: 5, island: "风车小港之屿", note: "" },
+          { sea: "沐雪季星海", id: 7, island: "竹音流水之屿", note: "" },
+          { sea: "沐雪季星海", id: 8, island: "夜栀之屿", note: "" },
+          { sea: "沐雪季星海", id: 9, island: "夜泊之屿", note: "" },
+          { sea: "沐雪季星海", id: 10, island: "夜影蜒风之屿", note: "" }
+        ]
+      },
+      {
+        id: "bellflower",
+        name: "风铃草",
+        category: "星海花",
+        subTypes: ["sea_limited", "gold_only"],
+        maxQuality: "gold",
+        accentColor: "#dbeafe",
+        dotColor: "#3b82f6",
+        parents: [
+          { name: "白风铃草", short: "白", tag: "普通", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "青风铃草", short: "青", tag: "丰富", hex: "#5eead4", border: "#14b8a6" },
+          { name: "黄风铃草", short: "黄", tag: "丰饶", hex: "#fde047", border: "#eab308" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "白", result: "浅粉", quality: "blue", hex: "#fbcfe8" },
+          { id: "r2", p1: "青", p2: "黄", result: "淡蓝", quality: "blue", hex: "#93c5fd" },
+          { id: "r3", p1: "黄", p2: "浅粉", result: "绯粉", quality: "purple", hex: "#f472b6" },
+          { id: "r4", p1: "淡蓝", p2: "绯粉", result: "星漫", quality: "gold", hex: "#818cf8" }
+        ],
+        trees: [
+          {
+            target: "星漫",
+            quality: "gold",
+            steps: [
+              { p1: { name: "白", tag: "普通" }, p2: { name: "白", tag: "普通" }, out: { name: "浅粉", quality: "blue" } },
+              { p1: { name: "黄", tag: "丰饶" }, p2: { name: "浅粉", quality: "blue" }, out: { name: "绯粉", quality: "purple" } },
+              { p1: { name: "青", tag: "丰富" }, p2: { name: "黄", tag: "丰饶" }, out: { name: "淡蓝", quality: "blue" } },
+              { p1: { name: "淡蓝", quality: "blue" }, p2: { name: "绯粉", quality: "purple" }, out: { name: "星漫", quality: "gold" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "禾夏星海", id: 3, island: "灰矿之屿", note: "" },
+          { sea: "禾夏星海", id: 6, island: "识蒜之屿", note: "" },
+          { sea: "禾夏星海", id: 10, island: "屏水小聚之屿", note: "" },
+          { sea: "沐雪季星海", id: 3, island: "游园之屿", note: "" },
+          { sea: "沐雪季星海", id: 4, island: "镜泊之屿", note: "" }
+        ]
+      },
+      {
+        id: "dahlia",
+        name: "小丽花",
+        category: "星海花",
+        subTypes: ["sea_limited"],
+        maxQuality: "purple",
+        accentColor: "#fef3c7",
+        dotColor: "#f59e0b",
+        parents: [
+          { name: "黄小丽花", short: "黄", tag: "普通", hex: "#fde047", border: "#eab308" },
+          { name: "橙小丽花", short: "橙", tag: "丰富", hex: "#fdba74", border: "#f97316" },
+          { name: "青小丽花", short: "青", tag: "丰饶", hex: "#67e8f9", border: "#06b6d4" }
+        ],
+        recipes: [
+          { id: "r1", p1: "黄", p2: "青", result: "奶黄", quality: "blue", hex: "#fef08a" },
+          { id: "r2", p1: "黄", p2: "橙", result: "淡粉", quality: "blue", hex: "#fbcfe8" },
+          { id: "r3", p1: "奶黄", p2: "淡粉", result: "奶桃", quality: "purple", hex: "#f9a8d4" },
+          { id: "r4", p1: "淡粉", p2: "淡粉", result: "嫣紫", quality: "purple", hex: "#a855f7" }
+        ],
+        trees: [
+          {
+            target: "奶桃",
+            quality: "purple",
+            steps: [
+              { p1: { name: "黄", tag: "普通" }, p2: { name: "青", tag: "丰饶" }, out: { name: "奶黄", quality: "blue" } },
+              { p1: { name: "黄", tag: "普通" }, p2: { name: "橙", tag: "丰富" }, out: { name: "淡粉", quality: "blue" } },
+              { p1: { name: "奶黄", quality: "blue" }, p2: { name: "淡粉", quality: "blue" }, out: { name: "奶桃", quality: "purple" } }
+            ]
+          },
+          {
+            target: "嫣紫",
+            quality: "purple",
+            steps: [
+              { p1: { name: "黄", tag: "普通" }, p2: { name: "橙", tag: "丰富" }, out: { name: "淡粉", quality: "blue" } },
+              { p1: { name: "淡粉", quality: "blue" }, p2: { name: "淡粉", quality: "blue" }, out: { name: "嫣紫", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "禾夏星海", id: 1, island: "转角湖心露屿", note: "产丰饶青色" },
+          { sea: "禾夏星海", id: 4, island: "心海之屿", note: "" },
+          { sea: "禾夏星海", id: 8, island: "海滨之屿", note: "" },
+          { sea: "沐雪季星海", id: 6, island: "流水湖心之屿", note: "" },
+          { sea: "沐雪季星海", id: 12, island: "桥栈迷踪之屿", note: "" }
+        ]
+      },
+      {
+        id: "violet",
+        name: "紫罗兰",
+        category: "星海花",
+        subTypes: ["sea_limited", "gold_only"],
+        maxQuality: "gold",
+        accentColor: "#ede9fe",
+        dotColor: "#7c3aed",
+        parents: [
+          { name: "紫紫罗兰", short: "紫", tag: "普通", hex: "#c084fc", border: "#9333ea" },
+          { name: "粉紫罗兰", short: "粉", tag: "丰富", hex: "#f9a8d4", border: "#ec4899" },
+          { name: "青紫罗兰", short: "青", tag: "丰饶", hex: "#7dd3fc", border: "#0284c7" }
+        ],
+        recipes: [
+          { id: "r1", p1: "紫", p2: "粉", result: "嫣红", quality: "blue", hex: "#fb7185" },
+          { id: "r2", p1: "粉", p2: "青", result: "鹅黄", quality: "blue", hex: "#fde047" },
+          { id: "r3", p1: "紫", p2: "嫣红", result: "嫣夜", quality: "purple", hex: "#9333ea" },
+          { id: "r4", p1: "嫣夜", p2: "嫣夜", result: "黑绒", quality: "gold", hex: "#4c1d95" },
+          { id: "r5", p1: "嫣夜", p2: "鹅黄", result: "星什", quality: "gold", hex: "#2563eb" }
+        ],
+        trees: [
+          {
+            target: "黑绒",
+            quality: "gold",
+            steps: [
+              { p1: { name: "紫", tag: "普通" }, p2: { name: "粉", tag: "丰富" }, out: { name: "嫣红", quality: "blue" } },
+              { p1: { name: "紫", tag: "普通" }, p2: { name: "嫣红", quality: "blue" }, out: { name: "嫣夜", quality: "purple" } },
+              { p1: { name: "嫣夜", quality: "purple" }, p2: { name: "嫣夜", quality: "purple" }, out: { name: "黑绒", quality: "gold" } }
+            ]
+          },
+          {
+            target: "星什",
+            quality: "gold",
+            steps: [
+              { p1: { name: "紫", tag: "普通" }, p2: { name: "粉", tag: "丰富" }, out: { name: "嫣红", quality: "blue" } },
+              { p1: { name: "紫", tag: "普通" }, p2: { name: "嫣红", quality: "blue" }, out: { name: "嫣夜", quality: "purple" } },
+              { p1: { name: "粉", tag: "丰富" }, p2: { name: "青", tag: "丰饶" }, out: { name: "鹅黄", quality: "blue" } },
+              { p1: { name: "嫣夜", quality: "purple" }, p2: { name: "鹅黄", quality: "blue" }, out: { name: "星什", quality: "gold" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "禾夏星海", id: 7, island: "篝话之屿", note: "" },
+          { sea: "禾夏星海", id: 9, island: "滩岸小憩之屿", note: "" },
+          { sea: "禾夏星海", id: 11, island: "迷途小屋之屿", note: "" },
+          { sea: "沐雪季星海", id: 1, island: "矿山之屿", note: "" },
+          { sea: "沐雪季星海", id: 11, island: "峡湾之屿", note: "" }
+        ]
+      },
+      {
+        id: "canna",
+        name: "美人蕉",
+        category: "星海花",
+        subTypes: ["sea_limited", "gold_only"],
+        maxQuality: "gold",
+        accentColor: "#ffedd5",
+        dotColor: "#ea580c",
+        parents: [
+          { name: "橙美人蕉", short: "橙", tag: "普通", hex: "#fb923c", border: "#ea580c" },
+          { name: "黄美人蕉", short: "黄", tag: "丰富", hex: "#facc15", border: "#ca8a04" },
+          { name: "红美人蕉", short: "红", tag: "丰饶", hex: "#f87171", border: "#dc2626" }
+        ],
+        recipes: [
+          { id: "r1", p1: "橙", p2: "红", result: "奶桃", quality: "blue", hex: "#f9a8d4" },
+          { id: "r2", p1: "黄", p2: "黄", result: "炽金", quality: "blue", hex: "#fbbf24" },
+          { id: "r3", p1: "炽金", p2: "炽金", result: "玉金", quality: "purple", hex: "#fde047" },
+          { id: "r4", p1: "奶桃", p2: "玉金", result: "香槟", quality: "gold", hex: "#fef08a" }
+        ],
+        trees: [
+          {
+            target: "香槟",
+            quality: "gold",
+            steps: [
+              { p1: { name: "黄", tag: "丰富" }, p2: { name: "黄", tag: "丰富" }, out: { name: "炽金", quality: "blue" } },
+              { p1: { name: "炽金", quality: "blue" }, p2: { name: "炽金", quality: "blue" }, out: { name: "玉金", quality: "purple" } },
+              { p1: { name: "橙", tag: "普通" }, p2: { name: "红", tag: "丰饶" }, out: { name: "奶桃", quality: "blue" } },
+              { p1: { name: "奶桃", quality: "blue" }, p2: { name: "玉金", quality: "purple" }, out: { name: "香槟", quality: "gold" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "塔法星海", id: 3, island: "仙人忘星之屿", note: "" },
+          { sea: "塔法星海", id: 5, island: "流瀑之屿", note: "" },
+          { sea: "塔法星海", id: 11, island: "夜市之屿", note: "" }
+        ]
+      },
+      {
+        id: "portulaca",
+        name: "大花马齿苋",
+        category: "星海花",
+        subTypes: ["sea_limited", "gold_only"],
+        maxQuality: "gold",
+        accentColor: "#fce7f3",
+        dotColor: "#db2777",
+        parents: [
+          { name: "白大花马齿苋", short: "白", tag: "普通", hex: "#f8fafc", border: "#cbd5e1" },
+          { name: "紫大花马齿苋", short: "紫", tag: "丰富", hex: "#c084fc", border: "#9333ea" },
+          { name: "黄大花马齿苋", short: "黄", tag: "丰饶", hex: "#fde047", border: "#eab308" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "紫", result: "嫣红", quality: "blue", hex: "#fb7185" },
+          { id: "r2", p1: "黄", p2: "紫", result: "炽橙", quality: "blue", hex: "#f97316" },
+          { id: "r3", p1: "白", p2: "嫣红", result: "奶桃", quality: "purple", hex: "#f9a8d4" },
+          { id: "r4", p1: "黄", p2: "奶桃", result: "炽霞", quality: "gold", hex: "#fb923c" },
+          { id: "r5", p1: "奶桃", p2: "奶桃", result: "霞粉", quality: "gold", hex: "#f472b6" }
+        ],
+        trees: [
+          {
+            target: "炽橙",
+            quality: "blue",
+            steps: [
+              { p1: { name: "黄", tag: "丰饶" }, p2: { name: "紫", tag: "丰富" }, out: { name: "炽橙", quality: "blue" } }
+            ]
+          },
+          {
+            target: "炽霞",
+            quality: "gold",
+            steps: [
+              { p1: { name: "白", tag: "普通" }, p2: { name: "紫", tag: "丰富" }, out: { name: "嫣红", quality: "blue" } },
+              { p1: { name: "白", tag: "普通" }, p2: { name: "嫣红", quality: "blue" }, out: { name: "奶桃", quality: "purple" } },
+              { p1: { name: "黄", tag: "丰饶" }, p2: { name: "奶桃", quality: "purple" }, out: { name: "炽霞", quality: "gold" } }
+            ]
+          },
+          {
+            target: "霞粉",
+            quality: "gold",
+            steps: [
+              { p1: { name: "白", tag: "普通" }, p2: { name: "紫", tag: "丰富" }, out: { name: "嫣红", quality: "blue" } },
+              { p1: { name: "白", tag: "普通" }, p2: { name: "嫣红", quality: "blue" }, out: { name: "奶桃", quality: "purple" } },
+              { p1: { name: "奶桃", quality: "purple" }, p2: { name: "奶桃", quality: "purple" }, out: { name: "霞粉", quality: "gold" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "塔法星海", id: 1, island: "望洋之屿", note: "" },
+          { sea: "塔法星海", id: 2, island: "矿谷之屿", note: "" },
+          { sea: "塔法星海", id: 6, island: "陶罐之屿", note: "" }
+        ]
+      },
+      {
+        id: "agapanthus",
+        name: "百子莲",
+        category: "星海花",
+        subTypes: ["sea_limited"],
+        maxQuality: "purple",
+        accentColor: "#e0e7ff",
+        dotColor: "#6366f1",
+        parents: [
+          { name: "蓝百子莲", short: "蓝", tag: "普通", hex: "#60a5fa", border: "#2563eb" },
+          { name: "紫百子莲", short: "紫", tag: "丰富", hex: "#c084fc", border: "#9333ea" },
+          { name: "白百子莲", short: "白", tag: "丰饶", hex: "#f8fafc", border: "#cbd5e1" }
+        ],
+        recipes: [
+          { id: "r1", p1: "白", p2: "紫", result: "奶桃", quality: "blue", hex: "#f9a8d4" },
+          { id: "r2", p1: "白", p2: "蓝", result: "蓝白", quality: "blue", hex: "#bae6fd" },
+          { id: "r3", p1: "白", p2: "蓝白", result: "摇蓝", quality: "purple", hex: "#818cf8" },
+          { id: "r4", p1: "紫", p2: "奶桃", result: "黑绒", quality: "purple", hex: "#6b21a8" }
+        ],
+        trees: [
+          {
+            target: "摇蓝",
+            quality: "purple",
+            steps: [
+              { p1: { name: "白", tag: "丰饶" }, p2: { name: "蓝", tag: "普通" }, out: { name: "蓝白", quality: "blue" } },
+              { p1: { name: "白", tag: "丰饶" }, p2: { name: "蓝白", quality: "blue" }, out: { name: "摇蓝", quality: "purple" } }
+            ]
+          },
+          {
+            target: "黑绒",
+            quality: "purple",
+            steps: [
+              { p1: { name: "白", tag: "丰饶" }, p2: { name: "紫", tag: "丰富" }, out: { name: "奶桃", quality: "blue" } },
+              { p1: { name: "紫", tag: "丰富" }, p2: { name: "奶桃", quality: "blue" }, out: { name: "黑绒", quality: "purple" } }
+            ]
+          }
+        ],
+        origins: [
+          { sea: "塔法星海", id: 7, island: "港岸之屿", note: "" },
+          { sea: "塔法星海", id: 9, island: "灰崖蓝洞之屿", note: "" },
+          { sea: "塔法星海", id: 10, island: "步梯向阳之屿", note: "" }
+        ]
+      }
+    ];
+
+    const SPECIAL_ISLAND_NOTE = {
+      sea: "塔法星海",
+      id: 12,
+      island: "陶罐花池露屿",
+      note: "产出「三色以上鲜花」"
+    };
+
+    // =========================================================================
+    // 2. 应用状态管理
+    // =========================================================================
+    let state = {
+      filter: "all",       // all | planet_init | planet_alpine | sea_limited | gold_only
+      search: "",
+      selectedId: "bellflower", // 默认高亮风铃草，开屏即有完整树状图与星海产地
+      selectedTarget: null      // 当前选中目标成品花名（默认最高品质）
+    };
+
+    const QUALITY_META = {
+      blue: {
+        label: "蓝色品质",
+        short: "蓝",
+        cardClass: "border-blue-300 bg-blue-50/75 text-blue-900 dark:border-blue-500/60 dark:bg-blue-950/50 dark:text-blue-100",
+        badgeClass: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/75 dark:text-blue-200 dark:border-blue-500/50",
+        ringClass: "ring-blue-200 dark:ring-blue-700"
+      },
+      purple: {
+        label: "紫色品质",
+        short: "紫",
+        cardClass: "border-purple-300 bg-purple-50/80 text-purple-900 dark:border-purple-500/60 dark:bg-purple-950/50 dark:text-purple-100",
+        badgeClass: "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/75 dark:text-purple-200 dark:border-purple-500/50",
+        ringClass: "ring-purple-200 dark:ring-purple-700"
+      },
+      gold: {
+        label: "金色品质",
+        short: "金",
+        cardClass: "border-amber-300 bg-amber-50/85 text-amber-950 dark:border-amber-400/70 dark:bg-amber-950/45 dark:text-amber-100",
+        badgeClass: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/70 dark:text-amber-200 dark:border-amber-500/55",
+        ringClass: "ring-amber-200 dark:ring-amber-700"
+      }
+    };
+
+    const CATEGORY_BADGE = {
+      "星球花": "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-700/60",
+      "星海花": "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:border-sky-700/60",
+      "沐雪季限定": "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-700/60"
+    };
+
+    // =========================================================================
+    // 3. 过滤与检索逻辑
+    // =========================================================================
+    function getFilteredFlowers() {
+      const q = state.search.trim().toLowerCase();
+      return FLOWERS_DATA.filter(f => {
+        if (state.filter !== "all" && !f.subTypes.includes(state.filter)) {
+          return false;
+        }
+        if (!q) return true;
+        const inName = f.name.toLowerCase().includes(q) || f.category.toLowerCase().includes(q);
+        const inParents = f.parents.some(p => p.name.toLowerCase().includes(q) || p.tag.toLowerCase().includes(q));
+        const inRecipes = f.recipes.some(r => r.result.toLowerCase().includes(q));
+        const inOrigins = f.origins ? f.origins.some(o => o.island.toLowerCase().includes(q) || o.sea.toLowerCase().includes(q)) : false;
+        return inName || inParents || inRecipes || inOrigins;
+      });
+    }
+
+    // =========================================================================
+    // 4. 渲染函数
+    // =========================================================================
+    function renderFilters() {
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = active
+          ? "filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-[#3d6b52] text-white shadow-sm dark:bg-emerald-600 dark:text-white"
+          : "filter-btn rounded-lg px-3 py-1.5 text-xs font-medium transition bg-white text-[#546057] border border-[#e0dbd0] hover:bg-[#f4f1ea] dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700";
+      });
+    }
+
+    function renderGrid() {
+      const list = getFilteredFlowers();
+      const grid = document.getElementById("flowerGrid");
+      const empty = document.getElementById("emptyState");
+      const countEl = document.getElementById("matchCount");
+
+      countEl.textContent = `(${list.length} / ${FLOWERS_DATA.length})`;
+
+      if (list.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      // 如果当前选中的不在过滤结果内，自动切到第一个匹配项
+      if (!list.some(f => f.id === state.selectedId)) {
+        state.selectedId = list[0].id;
+        state.selectedTarget = null;
+      }
+
+      grid.innerHTML = list.map(f => {
+        const isSelected = f.id === state.selectedId;
+        const qMeta = QUALITY_META[f.maxQuality];
+        const catClass = CATEGORY_BADGE[f.category] || "bg-stone-100 text-stone-700 border-stone-200";
+
+        return `
+          <button
+            type="button"
+            data-id="${f.id}"
+            class="flower-card group relative flex flex-col justify-between rounded-2xl border p-3 text-left transition duration-150 ${
+              isSelected
+                ? "flower-card-active border-[#3d6b52]"
+                : "border-[#e5e0d5] bg-white hover:border-[#b7c7bc] hover:bg-[#fcfbf8] dark:border-slate-700/80 dark:bg-[#1e293b] dark:hover:border-slate-500 dark:hover:bg-slate-800"
+            }"
+          >
+            <div class="flex items-start justify-between gap-2 w-full">
+              <div class="flex items-center gap-2">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-black/5 dark:border-white/10" style="background:${f.accentColor}">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="${f.dotColor}">
+                    <path d="M12 2a3 3 0 0 1 3 3c0 .9-.4 1.7-1 2.2A3 3 0 0 1 19 10a3 3 0 0 1-2.2 2.9A3 3 0 0 1 19 16a3 3 0 0 1-3 3c-.9 0-1.7-.4-2.2-1A3 3 0 0 1 12 22a3 3 0 0 1-3-3c0-.9.4-1.7 1-2.2A3 3 0 0 1 5 14a3 3 0 0 1 2.2-2.9A3 3 0 0 1 5 8a3 3 0 0 1 3-3c.9 0 1.7.4 2.2 1A3 3 0 0 1 12 2Zm0 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/>
+                  </svg>
+                </span>
+                <span class="text-sm font-bold text-[#1f2922] dark:text-slate-100 leading-tight">${f.name}</span>
+              </div>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center gap-1">
+              <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${catClass}">${f.category}</span>
+              <span class="rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${qMeta.badgeClass}">${qMeta.label}</span>
+            </div>
+
+            <div class="mt-2 flex items-center gap-1 pt-1.5 border-t border-[#f3efe6] dark:border-slate-700/70 w-full">
+              ${f.parents.map(p => `
+                <span class="inline-flex items-center gap-1 text-[10px] text-[#5e6861] dark:text-slate-300" title="${p.name} (${p.tag})">
+                  <span class="h-2.5 w-2.5 rounded-full border" style="background:${p.hex};border-color:${p.border}"></span>${p.short}
+                </span>
+              `).join('<span class="text-[#d4cfc4] dark:text-slate-600 text-[10px]">·</span>')}
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    const QUALITY_RANK = { gold: 3, purple: 2, blue: 1 };
+    const PICK_LIMIT = { blue: "≤7次", purple: "≤6次", gold: "≤5次" };
+    const TREE_NODE_STYLE = {
+      gold: {
+        card: "border-amber-400 bg-amber-50/90 text-amber-950 dark:border-amber-400/75 dark:bg-amber-950/50 dark:text-amber-100",
+        badge: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/75 dark:text-amber-200 dark:border-amber-500/60",
+        label: "金色"
+      },
+      purple: {
+        card: "border-purple-400 bg-purple-50/90 text-purple-950 dark:border-purple-400/75 dark:bg-purple-950/50 dark:text-purple-100",
+        badge: "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/75 dark:text-purple-200 dark:border-purple-500/60",
+        label: "紫色"
+      },
+      blue: {
+        card: "border-blue-400 bg-blue-50/90 text-blue-950 dark:border-blue-400/75 dark:bg-blue-950/50 dark:text-blue-100",
+        badge: "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/75 dark:text-blue-200 dark:border-blue-500/60",
+        label: "蓝色"
+      },
+      base: {
+        card: "border-emerald-400 bg-emerald-50/85 text-emerald-950 dark:border-emerald-500/65 dark:bg-emerald-950/45 dark:text-emerald-100",
+        badge: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/75 dark:text-emerald-200 dark:border-emerald-600/60",
+        label: "原色"
+      }
+    };
+
+    function getSortedTargets(flower) {
+      return [...flower.trees].sort((a, b) => (QUALITY_RANK[b.quality] || 0) - (QUALITY_RANK[a.quality] || 0));
+    }
+
+    function buildBinaryTree(flower, targetName) {
+      const parentObj = flower.parents.find(p => p.short === targetName || p.name === targetName);
+      if (parentObj) {
+        return {
+          isBase: true,
+          short: parentObj.short,
+          displayName: `${parentObj.short}${flower.name}`,
+          tag: parentObj.tag,
+          hex: parentObj.hex,
+          border: parentObj.border,
+          left: null,
+          right: null
+        };
+      }
+      const recipe = flower.recipes.find(r => r.result === targetName);
+      if (!recipe) {
+        return {
+          isBase: true,
+          short: targetName,
+          displayName: `${targetName}${flower.name}`,
+          tag: "",
+          hex: "#e2e8f0",
+          border: "#94a3b8",
+          left: null,
+          right: null
+        };
+      }
+      return {
+        isBase: false,
+        short: recipe.result,
+        displayName: `${recipe.result}${flower.name}`,
+        quality: recipe.quality,
+        hex: recipe.hex,
+        border: recipe.quality === "gold" ? "#d97706" : recipe.quality === "purple" ? "#9333ea" : "#2563eb",
+        left: buildBinaryTree(flower, recipe.p1),
+        right: buildBinaryTree(flower, recipe.p2)
+      };
+    }
+
+    function renderTreeNodeCard(node, isRoot) {
+      const style = node.isBase ? TREE_NODE_STYLE.base : TREE_NODE_STYLE[node.quality];
+      const subHtml = node.isBase
+        ? `<span class="mt-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">${node.tag}</span>`
+        : `<span class="mt-0.5 text-[11px] font-bold text-rose-600 dark:text-rose-400">${PICK_LIMIT[node.quality]}</span>`;
+
+      return `
+        <div class="relative z-10 flex min-w-[96px] sm:min-w-[112px] flex-col items-center rounded-2xl border-2 px-2.5 py-2 text-center shadow-sm transition ${style.card} ${isRoot ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#1e293b] ' + (node.quality === 'gold' ? 'ring-amber-300 dark:ring-amber-500/60' : node.quality === 'purple' ? 'ring-purple-300 dark:ring-purple-500/60' : 'ring-blue-300 dark:ring-blue-500/60') : ''}">
+          <div class="flex items-center justify-center gap-1.5">
+            <span class="h-3 w-3 shrink-0 rounded-full border shadow-xs" style="background:${node.hex};border-color:${node.border}"></span>
+            <span class="text-xs font-bold whitespace-nowrap">${node.displayName}</span>
+          </div>
+          <span class="mt-1 rounded-full border px-2 py-0.2 text-[10px] font-semibold leading-4 ${style.badge}">${style.label}</span>
+          ${subHtml}
+        </div>
+      `;
+    }
+
+    function renderBinaryTree(node, isRoot = false) {
+      const hasChildren = node.left && node.right;
+      if (!hasChildren) {
+        return `<div class="flex flex-col items-center">${renderTreeNodeCard(node, isRoot)}</div>`;
+      }
+      return `
+        <div class="flex flex-col items-center">
+          ${renderTreeNodeCard(node, isRoot)}
+          <!-- 向下垂直引线 -->
+          <div class="h-4 w-[2px] bg-[#cbd5e1] dark:bg-slate-600"></div>
+          <!-- 左右子树分支（紧邻排版以保证水平横梁无缝连接） -->
+          <div class="flex items-start justify-center">
+            <div class="relative flex flex-col items-center px-1.5 sm:px-3">
+              <!-- 左分支右半边横梁 -->
+              <div class="absolute top-0 left-1/2 right-0 h-[2px] bg-[#cbd5e1] dark:bg-slate-600"></div>
+              <!-- 左分支向下短线 -->
+              <div class="h-4 w-[2px] bg-[#cbd5e1] dark:bg-slate-600"></div>
+              ${renderBinaryTree(node.left, false)}
+            </div>
+            <div class="relative flex flex-col items-center px-1.5 sm:px-3">
+              <!-- 右分支左半边横梁 -->
+              <div class="absolute top-0 left-0 right-1/2 h-[2px] bg-[#cbd5e1] dark:bg-slate-600"></div>
+              <!-- 右分支向下短线 -->
+              <div class="h-4 w-[2px] bg-[#cbd5e1] dark:bg-slate-600"></div>
+              ${renderBinaryTree(node.right, false)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTreeDetail() {
+      const f = FLOWERS_DATA.find(item => item.id === state.selectedId);
+      const container = document.getElementById("treeDetailSection");
+      if (!f) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const catClass = CATEGORY_BADGE[f.category];
+      const maxQ = QUALITY_META[f.maxQuality];
+      const targets = getSortedTargets(f);
+
+      if (!state.selectedTarget || !targets.some(t => t.target === state.selectedTarget)) {
+        state.selectedTarget = targets[0].target;
+      }
+      const activeTargetObj = targets.find(t => t.target === state.selectedTarget) || targets[0];
+      const treeRoot = buildBinaryTree(f, activeTargetObj.target);
+
+      const targetTabsHtml = targets.map(t => {
+        const isActive = t.target === activeTargetObj.target;
+        const dotColor = t.quality === "gold" ? "bg-amber-400" : t.quality === "purple" ? "bg-purple-400" : "bg-blue-400";
+        const activeClass = t.quality === "gold"
+          ? "border-amber-400 bg-amber-50 text-amber-900 shadow-xs dark:border-amber-400/80 dark:bg-amber-950/70 dark:text-amber-100"
+          : t.quality === "purple"
+            ? "border-purple-400 bg-purple-50 text-purple-900 shadow-xs dark:border-purple-400/80 dark:bg-purple-950/70 dark:text-purple-100"
+            : "border-blue-400 bg-blue-50 text-blue-900 shadow-xs dark:border-blue-400/80 dark:bg-blue-950/70 dark:text-blue-100";
+
+        return `
+          <button
+            type="button"
+            data-target="${t.target}"
+            class="target-tab-btn inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+              isActive
+                ? activeClass
+                : "border-[#e0dbd0] bg-[#faf8f4] text-[#546057] hover:bg-[#f0ece3] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700"
+            }"
+          >
+            <span class="h-2 w-2 rounded-full ${dotColor}"></span>
+            <span>${t.target}${f.name}</span>
+            <span class="text-[10px] opacity-75">${TREE_NODE_STYLE[t.quality].label}</span>
+          </button>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[#f0ece3] dark:border-slate-700/70">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-black/5 dark:border-white/10" style="background:${f.accentColor}">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="${f.dotColor}">
+                <path d="M12 2a3 3 0 0 1 3 3c0 .9-.4 1.7-1 2.2A3 3 0 0 1 19 10a3 3 0 0 1-2.2 2.9A3 3 0 0 1 19 16a3 3 0 0 1-3 3c-.9 0-1.7-.4-2.2-1A3 3 0 0 1 12 22a3 3 0 0 1-3-3c0-.9.4-1.7 1-2.2A3 3 0 0 1 5 14a3 3 0 0 1 2.2-2.9A3 3 0 0 1 5 8a3 3 0 0 1 3-3c.9 0 1.7.4 2.2 1A3 3 0 0 1 12 2Zm0 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/>
+              </svg>
+            </span>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-lg font-bold text-[#1f2922] dark:text-slate-100">${f.name} · 逆向杂交二叉树</h3>
+                <span class="rounded-md border px-2 py-0.5 text-xs font-medium ${catClass}">${f.category}</span>
+              </div>
+              <p class="text-xs text-[#6e7770] dark:text-slate-400">最高可合成：<strong class="${f.maxQuality === 'gold' ? 'text-amber-700 dark:text-amber-300' : 'text-purple-700 dark:text-purple-300'}">${maxQ.label}</strong>（共 ${f.recipes.length} 条合成公式）</p>
+            </div>
+          </div>
+
+          <!-- 顶部目标花切换药丸 Tabs -->
+          <div id="targetTabs" class="flex flex-wrap items-center gap-1.5">
+            ${targetTabsHtml}
+          </div>
+        </div>
+
+        <!-- 自上而下多级逆向二叉树画布 -->
+        <div class="mt-4 rounded-2xl border border-[#ece7dc] bg-[#faf8f4]/70 p-4 sm:p-6 overflow-x-auto dark:border-slate-700/70 dark:bg-slate-900/50">
+          <div class="min-w-max flex justify-center">
+            ${renderBinaryTree(treeRoot, true)}
+          </div>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6e7770] dark:text-slate-400">
+          <span>拓扑说明：自上而下追溯血缘（顶部为成品，底层为需获取的基础原色亲本）</span>
+          <span>安全采摘上限：<strong class="text-rose-600 dark:text-rose-400">蓝≤7次 / 紫≤6次 / 金≤5次</strong></span>
+        </div>
+      `;
+    }
+
+    function renderOriginPanel() {
+      const f = FLOWERS_DATA.find(item => item.id === state.selectedId);
+      const panel = document.getElementById("originPanel");
+      if (!f) {
+        panel.innerHTML = "";
+        return;
+      }
+
+      if (!f.origins) {
+        // 星球花提示
+        panel.innerHTML = `
+          <div class="flex items-center gap-2 pb-3 border-b border-[#f0ece3] dark:border-slate-700/70">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-bold text-[#1f2922] dark:text-slate-100">产地与获取方式</h3>
+              <p class="text-[11px] text-[#6d766f] dark:text-slate-400">${f.name} · ${f.category}</p>
+            </div>
+          </div>
+
+          <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs leading-relaxed text-emerald-950 dark:border-emerald-700/50 dark:bg-emerald-950/40 dark:text-emerald-100">
+            <div class="font-bold text-emerald-800 dark:text-emerald-300 mb-1.5 flex items-center gap-1.5">
+              <span>🌱</span> 本星球即可直接获取
+            </div>
+            <p>本星球商店购买<strong>初始种子</strong> / 露卡树 <strong>13 级</strong>解锁<strong>高山种子</strong>，无需消耗星锚出海。</p>
+          </div>
+
+          <div class="mt-4 space-y-2">
+            <div class="text-xs font-semibold text-[#5a655e] dark:text-slate-300">种子来源明细</div>
+            ${f.parents.map(p => `
+              <div class="flex items-center justify-between rounded-xl border border-[#ece7dc] bg-[#faf8f4] px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/80">
+                <div class="flex items-center gap-2">
+                  <span class="h-3 w-3 rounded-full border" style="background:${p.hex};border-color:${p.border}"></span>
+                  <span class="font-semibold text-[#2c352f] dark:text-slate-100">${p.name}</span>
+                </div>
+                <span class="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-[#526057] border border-[#e3ded3] dark:bg-slate-900 dark:text-slate-300 dark:border-slate-600">
+                  ${p.tag === '初始' ? '初始 · 商店购买' : '高山 · 露卡树13级'}
+                </span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      // 按海域分组展示星海花 / 冰凌花产地
+      const grouped = {};
+      f.origins.forEach(o => {
+        if (!grouped[o.sea]) grouped[o.sea] = [];
+        grouped[o.sea].push(o);
+      });
+
+      const seaStyles = {
+        "禾夏星海": { badge: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-600/60", dot: "bg-amber-500" },
+        "塔法星海": { badge: "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/80 dark:text-orange-300 dark:border-orange-600/60", dot: "bg-orange-500" },
+        "沐雪季星海": { badge: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/80 dark:text-sky-300 dark:border-sky-600/60", dot: "bg-sky-500" }
+      };
+
+      const groupsHtml = Object.entries(grouped).map(([seaName, islands]) => {
+        const st = seaStyles[seaName] || { badge: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600", dot: "bg-stone-400" };
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-[#333d36] dark:text-slate-200">
+              <span class="h-2 w-2 rounded-full ${st.dot}"></span>
+              <span>${seaName}</span>
+              <span class="text-[11px] font-normal text-[#7c857e] dark:text-slate-400">(${islands.length} 处岛屿)</span>
+            </div>
+            <div class="grid grid-cols-1 gap-1.5">
+              ${islands.map(isl => `
+                <div class="flex items-center justify-between rounded-xl border border-[#e3ded3] bg-[#faf8f4] px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/80">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-flex h-5 w-5 items-center justify-center rounded-md border text-[11px] font-bold ${st.badge}">${isl.id}</span>
+                    <span class="font-semibold text-[#1f2922] dark:text-slate-100">${isl.island}</span>
+                  </div>
+                  ${isl.note ? `<span class="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 border border-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-600/60">${isl.note}</span>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between pb-3 border-b border-[#f0ece3] dark:border-slate-700/70">
+          <div class="flex items-center gap-2">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-950/80 dark:text-sky-300">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-bold text-[#1f2922] dark:text-slate-100">星海产地与岛屿分布</h3>
+              <p class="text-[11px] text-[#6d766f] dark:text-slate-400">${f.name} · 仅需星海旅行挖取（共 ${f.origins.length} 个岛）</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3.5 space-y-3.5">
+          ${groupsHtml}
+        </div>
+
+        <!-- 塔法12号特殊备注 -->
+        <div class="mt-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/60 p-3 text-xs text-amber-900 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100">
+          <div class="font-semibold flex items-center gap-1.5 mb-0.5">
+            <span>🏝️</span> 特殊岛屿备注：塔法 12 · ${SPECIAL_ISLAND_NOTE.island}
+          </div>
+          <p class="text-[11px] text-amber-800 dark:text-amber-200/90">该岛固定${SPECIAL_ISLAND_NOTE.note}，缺多色基础花种时可重点前往。</p>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderFilters();
+      renderGrid();
+      renderTreeDetail();
+      renderOriginPanel();
+    }
+
+    // =========================================================================
+    // 5. 事件绑定
+    // =========================================================================
+    document.getElementById("filterBar").addEventListener("click", e => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      state.filter = btn.dataset.filter;
+      renderAll();
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+    searchInput.addEventListener("input", e => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", !state.search);
+      renderAll();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      state.search = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      renderAll();
+    });
+
+    document.getElementById("flowerGrid").addEventListener("click", e => {
+      const card = e.target.closest(".flower-card");
+      if (!card) return;
+      state.selectedId = card.dataset.id;
+      state.selectedTarget = null;
+      renderGrid();
+      renderTreeDetail();
+      renderOriginPanel();
+    });
+
+    document.getElementById("treeDetailSection").addEventListener("click", e => {
+      const tab = e.target.closest(".target-tab-btn");
+      if (!tab) return;
+      state.selectedTarget = tab.dataset.target;
+      renderTreeDetail();
+    });
+
+    const toggleGuideBtn = document.getElementById("toggleGuideBtn");
+    const guideContent = document.getElementById("guideContent");
+    const guideToggleText = document.getElementById("guideToggleText");
+    let guideOpen = true;
+    toggleGuideBtn.addEventListener("click", () => {
+      guideOpen = !guideOpen;
+      guideContent.classList.toggle("hidden", !guideOpen);
+      guideToggleText.textContent = guideOpen ? "收起攻略" : "展开攻略";
+    });
+
+    // 主题切换与持久化（自动跟随系统 + localStorage 记忆）
+    function syncThemeButtons() {
+      const isDark = document.documentElement.classList.contains("dark");
+      const label = isDark ? "☀️ 浅色" : "🌙 深色";
+      document.querySelectorAll(".theme-toggle-label").forEach(el => {
+        el.textContent = label;
+      });
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      try {
+        localStorage.setItem("xb_flower_theme", isDark ? "dark" : "light");
+      } catch (e) {}
+      syncThemeButtons();
+    }
+
+    document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+    document.getElementById("themeToggleMobileBtn").addEventListener("click", toggleTheme);
+    syncThemeButtons();
+
+    // 初始化渲染
+    renderAll();
+  </script>
+</body>
+</html>
